@@ -1,9 +1,9 @@
 // MONEO — персональный финансовый помощник (часть 1)
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { categorize, EXPENSE_KEYS, INCOME_KEYS, TRANSFER_KEYS } from "./categorize.js";
-import { t, setLang, getLang, locale, catName, catEmoji, catKey, vocative } from "./i18n.js";
-import { logoDomain, logoUrl } from "./logos.js";
+import { categorize, EXPENSE_KEYS, INCOME_KEYS, TRANSFER_KEYS } from "./categorize.js?v=14";
+import { t, setLang, getLang, locale, catName, catEmoji, catKey, vocative } from "./i18n.js?v=14";
+import { logoDomain, logoUrl } from "./logos.js?v=14";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
