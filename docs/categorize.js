@@ -34,7 +34,7 @@ const KEYWORDS = [
   [/нова пошта|nova ?poshta|novaposhta|укрпошта|ukrposhta|meest|міст експрес/i, "delivery"],
   [/rozetka|розетка|prom\.ua|olx|aliexpress|temu|amazon|comfy|foxtrot|фокстрот|allo|алло|moyo|citrus|цитрус|istore/i, "shopping"],
   [/kino|кіно|multiplex|мультиплекс|planeta kino|планета кіно|steam|playstation|концерт|karabas|карабас|театр/i, "fun"],
-  [/yakaboo|якабу|книгарня|coursera|udemy|prometheus|прометеус|університет|навчання/i, "education"],
+  [/yakaboo|якабу|книгарня|coursera|udemy|prometheus|прометеус|університет|навчан|освіт|курси|репетитор|школа|ліцей|коледж/i, "education"],
   [/booking|airbnb|ryanair|wizz|lot\.com|готель|hotel|hostel|flixbus/i, "travel"],
   [/зоо|zoo|masterzoo|мастерзоо|ветерин|vet/i, "pets"],
   [/квіти|цвет|flowers|flora/i, "gifts"],
