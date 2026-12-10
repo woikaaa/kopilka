@@ -156,7 +156,7 @@ function rate(cur) {
 }
 const uah = (amount, cur) => { const r = rate(cur); return r == null ? 0 : Number(amount) * r; };
 function balance(a) {
-  if ((a.bank === "mono" || a.bank === "jar") && a.balance != null) return Number(a.balance);
+  if ((a.bank === "mono" || a.bank === "jar" || a.synced_at) && a.balance != null) return Number(a.balance);
   return Number(a.opening_balance || 0) + S.tx.filter((x) => x.account_id === a.id).reduce((s, x) => s + Number(x.amount), 0);
 }
 const inRange = (x, from, to) => { const d = new Date(x.occurred_at); return d >= from && d < to; };
@@ -817,14 +817,15 @@ function accSheet(id) {
     ${isMono ? "" : `<div class="grid2"><div><label class="l" for="aB">Банк</label><select id="aB">${opt("privat", a.bank, "PrivatBank")}${opt("other", a.bank, "Інший / Другой")}</select></div>
       <div><label class="l" for="aC">${t("currency")}</label><select id="aC">${CURS.map((c) => opt(c, a.currency, c)).join("")}</select></div></div>
       <label class="l" for="aNow">${t("opening")}</label><input id="aNow" inputmode="decimal" value="${id ? esc(Math.round(balance(a) * 100) / 100) : ""}">
-      <label class="l" for="aW">${t("wallet_name")}</label><input id="aW" value="${esc(a.applepay_name || "")}" placeholder="Mastercard PrivatBank">`}
+      <label class="l" for="aW">${t("wallet_name")}</label><input id="aW" value="${esc(a.applepay_name || "")}" placeholder="Mastercard PrivatBank">
+      <label class="l" for="aM">${t("card_mask")}</label><input id="aM" value="${esc(a.card_mask || "")}" placeholder="5*50">`}
     ${id ? `<label class="check"><input type="checkbox" id="aH" ${a.archived ? "checked" : ""}> ${t("hide_card")}</label>` : ""}
     <div class="row" style="margin-top:16px"><button class="btn pri" style="flex:1" id="aS">${t("save")}</button>${id && !isMono ? `<button class="btn soft" id="aD" style="color:var(--red)">${t("delete")}</button>` : ""}</div>`, () => {
     $("aS").onclick = async () => {
       const name = $("aN").value.trim(); if (!name) return $("aN").focus();
       const row = { name, archived: $("aH")?.checked ?? false };
       if (!isMono) {
-        Object.assign(row, { bank: $("aB").value, currency: $("aC").value, applepay_name: $("aW").value.trim() || null });
+        Object.assign(row, { bank: $("aB").value, currency: $("aC").value, applepay_name: $("aW").value.trim() || null, card_mask: $("aM").value.trim() || null });
         const sum = id ? S.tx.filter((x) => x.account_id === id).reduce((s, x) => s + Number(x.amount), 0) : 0;
         row.opening_balance = num($("aNow").value) - sum;
       }
