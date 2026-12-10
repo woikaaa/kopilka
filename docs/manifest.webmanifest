@@ -1,10 +1,10 @@
 {
-  "name": "Копилка",
-  "short_name": "Копилка",
+  "name": "MONEO",
+  "short_name": "MONEO",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#fff7fa",
-  "theme_color": "#00a86b",
+  "background_color": "#a38e97",
+  "theme_color": "#a38e97",
   "icons": [
     { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
