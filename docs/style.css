@@ -9,7 +9,8 @@
   --r: 26px;
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
-html { background: var(--milk); }
+html { background: #9e8690; }
+html.in { background: var(--milk); }
 body {
   margin: 0; color: var(--ink); overflow-x: clip; letter-spacing: -.012em;
   font: 16px/1.38 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
@@ -144,10 +145,16 @@ nav.tabs button.on { color: var(--rose-d); background: radial-gradient(ellipse a
 /* лист снизу */
 .sheet-bg { position: fixed; inset: 0; z-index: 40; background: rgba(60,35,45,.3); display: flex; align-items: flex-end; justify-content: center; animation: fade .2s both; }
 @keyframes fade { from { opacity: 0; } }
-.sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; border-radius: 30px 30px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom) + 22px);
+.sheet { width: 100%; max-width: 560px; max-height: 86vh; position: relative; overflow: auto; border-radius: 30px 30px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom) + 22px);
   background: linear-gradient(180deg, rgba(246,234,239,.97), rgba(250,245,247,.98)); box-shadow: 0 -10px 40px rgba(60,30,45,.2); animation: rise .3s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes rise { from { transform: translateY(40px); opacity: .5; } }
 .grab { width: 40px; height: 5px; border-radius: 9px; background: rgba(47,37,41,.15); margin: 0 auto 12px; }
+.sheet-top { position: sticky; top: -10px; z-index: 3; height: 0; }
+.sheet-x { position: absolute; right: -4px; top: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.9); box-shadow: 0 2px 10px rgba(60,30,45,.12); color: var(--ink);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.sheet > .sheet-top + * { margin-top: 44px; }
+.sheet { transition: transform .15s; }
 .sheet h2 { margin-bottom: 4px; font-size: 20px; }
 label.l { display: block; font-size: 13px; color: var(--mut); margin: 12px 0 4px; font-weight: 500; }
 .amt { font-size: 32px !important; font-weight: 600; min-height: 60px; }

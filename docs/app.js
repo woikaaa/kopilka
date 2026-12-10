@@ -540,8 +540,14 @@ function moreView() {
 
 // ---------- листы ----------
 function openSheet(html, bind) {
-  $("sheetRoot").innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
+  $("sheetRoot").innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheetEl" role="dialog" aria-modal="true"><div class="sheet-top"><div class="grab"></div><button type="button" class="sheet-x" id="sheetX" aria-label="Закрити">${svgI('<path d="M6 6l12 12M18 6L6 18"/>', 18)}</button></div>${html}</div></div>`;
   $("sheetBg").addEventListener("click", (e) => { if (e.target.id === "sheetBg") closeSheet(); });
+  $("sheetX").onclick = closeSheet;
+  // Свайп вниз закриває картку (коли вона прокручена до самого верху)
+  const el = $("sheetEl"); let y0 = null, dy = 0;
+  el.addEventListener("touchstart", (e) => { y0 = el.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  el.addEventListener("touchmove", (e) => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy > 0) el.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  el.addEventListener("touchend", () => { if (y0 == null) return; if (dy > 90) closeSheet(); else el.style.transform = ""; y0 = null; });
   bind?.();
 }
 const closeSheet = () => ($("sheetRoot").innerHTML = "");
@@ -1109,7 +1115,7 @@ $("fLogin").onsubmit = async (e) => {
   if (error) { $("lErr").textContent = error.message; return; }
   start(data.user);
 };
-function start(user) { S.user = user; $("login").classList.add("hidden"); $("app").classList.remove("hidden"); render(); load(); }
+function start(user) { S.user = user; document.documentElement.classList.add("in"); $("login").classList.add("hidden"); $("app").classList.remove("hidden"); render(); load(); }
 (async () => {
   if (SUPABASE_URL.includes("ВАШ-ПРОЕКТ") || SUPABASE_ANON_KEY.includes("ВСТАВЬ")) { $("login").classList.remove("hidden"); $("lErr").textContent = "config.js: SUPABASE_URL / SUPABASE_ANON_KEY"; return; }
   const { data } = await sb.auth.getSession();
