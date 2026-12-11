@@ -1081,8 +1081,6 @@ function subsView() {
   let body;
   if (tab === "active") body = `<section class="g card appear">${act.length ? act.slice().sort((a, b) => (a.next_date || "9").localeCompare(b.next_date || "9")).map(subRow).join("") : `<div class="empty">${t("nothing_yet")}</div>`}</section>
     <button class="btn soft w" data-act="new-sub" style="margin-bottom:14px">${ic("plus", 18)} ${t("add_sub")}</button>
-    <section class="g card appear"><div class="between" style="margin-bottom:2px"><h2>${t("reminders")}</h2><button class="iconbtn" style="width:34px;height:34px;color:var(--rose-d)" data-act="new-rem" aria-label="${t("rem_new")}">${ic("plus", 20)}</button></div>
-      ${rems.map(remRow).join("") || `<div class="empty">${t("nothing_yet")}</div>`}</section>
     ${calendarCard([...act, ...rems])}`;
   else if (tab === "found") body = `${S.accounts.some((a) => a.bank === "mono") ? `<button class="btn soft w" data-act="mono-scan" style="margin-bottom:12px">🔎 ${t("scan_mono_btn")}</button>` : ""}<section class="g card appear">${found.length ? found.map((f, i) => `<div style="padding:10px 0;border-bottom:1px solid rgba(120,90,100,.1)"><div class="row">${logo(f.name, f.category)}
       <div style="flex:1"><b>${esc(f.name)}</b><div class="mut">${fmt(f.amount, f.currency)} · ${t(f.period === "year" ? "p_year" : "p_month")}</div></div></div>
@@ -1124,7 +1122,7 @@ function moreView() {
     ${S.rules.map((r) => `<div class="op">${cic(r.category)}<div class="t"><b>«${esc(r.pattern)}»</b><span>${esc(catName(r.category))}</span></div><button class="btn soft sm" data-act="del-rule" data-id="${esc(r.id)}">${t("delete")}</button></div>`).join("") || `<div class="empty">${t("nothing_yet")}</div>`}
   </section>
   <section class="g card appear">${row("logout", "out", t("logout"))}</section>
-  <p class="mut" style="text-align:center;margin-top:14px">MONEO · 1.13</p>`;
+  <p class="mut" style="text-align:center;margin-top:14px">MONEO · 1.14</p>`;
 }
 
 // ---------- листы ----------
