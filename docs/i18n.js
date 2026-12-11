@@ -43,6 +43,17 @@ const LEGACY = {
 };
 export const catKey = (c) => (CATS[c] ? c : LEGACY[c] || "other");
 
+// Свої категорії й підкатегорії (з таблиці categories)
+const PARENT = {};
+export function setCustomCats(list) {
+  for (const k of Object.keys(CATS)) if (k.startsWith("c_")) delete CATS[k];
+  for (const k of Object.keys(PARENT)) delete PARENT[k];
+  for (const c of list) if (!c.archived) { CATS[c.key] = [c.emoji || "🏷️", c.name, c.name]; if (c.parent) PARENT[c.key] = c.parent; }
+}
+export const isCustom = (c) => String(c || "").startsWith("c_");
+export const catParent = (c) => PARENT[catKey(c)] || null;
+export const catTop = (c) => (PARENT[catKey(c)] && CATS[PARENT[catKey(c)]] ? PARENT[catKey(c)] : catKey(c));
+
 const T = {
   uk: {
     morning: "Доброго ранку", day: "Доброго дня", evening: "Доброго вечора",
@@ -68,6 +79,14 @@ const T = {
     yes_sub: "Так, підписка", no_sub: "Ні", more: "Більше", profile: "Профіль", name: "Ім'я", language: "Мова",
     budget: "Бюджет на місяць", savings_plan: "План накопичень на місяць", banks: "Банки та рахунки", rules: "Правила категорій",
     logout: "Вийти", save: "Зберегти", cancel: "Скасувати", delete: "Видалити", sure: "Точно?", close: "Закрити",
+    cats_my: "Мої категорії", cats_sub: "Свої категорії й підкатегорії", cat_new: "Нова категорія", cat_edit: "Категорія", cat_name: "Назва", cat_emoji: "Значок",
+    cat_parent: "Входить у", cat_top: "— окрема категорія", cat_subs: "Підкатегорії", cat_hint: "Підкатегорія рахується всередині батьківської: у лімітах і аналітиці її витрати додаються до батьківської категорії.",
+    cat_del_hint: "Операції з цієї категорії перейдуть у батьківську (або в «Інше»).", cat_all: "Усе",
+    reminders: "Нагадування", rem_new: "Нове нагадування", rem_days: "Нагадати", rem_d0: "у той же день", rem_d1: "за 1 день", rem_d2: "за 2 дні", rem_d3: "за 3 дні", rem_d7: "за тиждень",
+    p_once: "один раз", rem_done: "Виконано", rem_cal: "Додати в Календар iPhone", rem_amount_opt: "Сума (необов'язково)", n_rem: "{n} — {d}", rem_when: "Коли",
+    limits: "Ліміти на категорії", limits_short: "Ліміти", limit_left: "залишилось {a}", limit_over: "перевищено на {a}", of_limit: "ліміт {a}", avg3: "у середньому",
+    limits_hint: "Скільки максимум витрачати за місяць. Порожнє поле — без ліміту. Сіра цифра — твоя середня сума за 3 місяці.",
+    n_limit_over: "Ліміт «{c}» перевищено на {a}", n_limit_near: "«{c}»: використано {p}% ліміту",
     debts: "Борги", debts_sub: "Гроші від батьків і позики", debt_new: "Новий борг", debt_owe: "Мені позичили", debt_owed: "Я позичила",
     debt_person: "Хто", debt_left: "Залишилось", debt_return: "Повернути частину", debt_got_back: "Мені повернули", debt_closed: "Повернуто повністю",
     debt_acc_in: "Гроші прийшли на", debt_acc_out: "З рахунку", debt_no_tx: "— не записувати операцію", mark_parents: "Подарунок від батьків",
@@ -124,6 +143,14 @@ const T = {
     yes_sub: "Да, подписка", no_sub: "Нет", more: "Ещё", profile: "Профиль", name: "Имя", language: "Язык",
     budget: "Бюджет на месяц", savings_plan: "План накоплений на месяц", banks: "Банки и счета", rules: "Правила категорий",
     logout: "Выйти", save: "Сохранить", cancel: "Отмена", delete: "Удалить", sure: "Точно?", close: "Закрыть",
+    cats_my: "Мои категории", cats_sub: "Свои категории и подкатегории", cat_new: "Новая категория", cat_edit: "Категория", cat_name: "Название", cat_emoji: "Значок",
+    cat_parent: "Входит в", cat_top: "— отдельная категория", cat_subs: "Подкатегории", cat_hint: "Подкатегория считается внутри родительской: в лимитах и аналитике её расходы добавляются к родительской категории.",
+    cat_del_hint: "Операции из этой категории перейдут в родительскую (или в «Другое»).", cat_all: "Всё",
+    reminders: "Напоминания", rem_new: "Новое напоминание", rem_days: "Напомнить", rem_d0: "в тот же день", rem_d1: "за 1 день", rem_d2: "за 2 дня", rem_d3: "за 3 дня", rem_d7: "за неделю",
+    p_once: "один раз", rem_done: "Выполнено", rem_cal: "Добавить в Календарь iPhone", rem_amount_opt: "Сумма (необязательно)", n_rem: "{n} — {d}", rem_when: "Когда",
+    limits: "Лимиты на категории", limits_short: "Лимиты", limit_left: "осталось {a}", limit_over: "превышено на {a}", of_limit: "лимит {a}", avg3: "в среднем",
+    limits_hint: "Сколько максимум тратить за месяц. Пустое поле — без лимита. Серая цифра — твоя средняя сумма за 3 месяца.",
+    n_limit_over: "Лимит «{c}» превышен на {a}", n_limit_near: "«{c}»: использовано {p}% лимита",
     debts: "Долги", debts_sub: "Деньги от родителей и займы", debt_new: "Новый долг", debt_owe: "Мне одолжили", debt_owed: "Я одолжила",
     debt_person: "Кто", debt_left: "Осталось", debt_return: "Вернуть часть", debt_got_back: "Мне вернули", debt_closed: "Возвращено полностью",
     debt_acc_in: "Деньги пришли на", debt_acc_out: "Со счёта", debt_no_tx: "— не записывать операцию", mark_parents: "Подарок от родителей",
