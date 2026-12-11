@@ -1,14 +1,14 @@
 // MONEO — персональный финансовый помощник (часть 1)
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { categorize, EXPENSE_KEYS, INCOME_KEYS, TRANSFER_KEYS } from "./categorize.js?v=14";
-import { t, setLang, getLang, locale, catName, catEmoji, catKey, vocative } from "./i18n.js?v=14";
-import { logoDomain, logoUrl } from "./logos.js?v=14";
+import { categorize, EXPENSE_KEYS, INCOME_KEYS, TRANSFER_KEYS } from "./categorize.js?v=15";
+import { t, setLang, getLang, locale, catName, catEmoji, catKey, vocative } from "./i18n.js?v=15";
+import { logoDomain, logoUrl } from "./logos.js?v=15";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
 // ---------- состояние ----------
-const S = { user: null, accounts: [], tx: [], goals: [], moves: [], rules: [], subs: [],
+const S = { user: null, accounts: [], tx: [], goals: [], moves: [], rules: [], subs: [], debts: [], debtMoves: [],
   settings: { budget: 0, save_pct: 10, lang: "uk", display_name: "Вікторія", savings_plan: 0 }, rates: null };
 const UI = { view: "home", homeRange: "today", anRange: "m1", moneyTab: "accounts", subsTab: "active",
   q: "", fAcc: "", fCat: "", fKind: "", sort: "date", hideTotal: false, anOff: 0, calOff: 0 };
@@ -93,6 +93,7 @@ const CI = {
 };
 const svgI = (body, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 CI.scan = P.scan; CI.mic = P.mic; CI.edit = '<path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>';
+Object.assign(CI, { parents: CI.gifts, debt: CI.transfers });
 function cic(key, cls = "") { const k = CI[key] ? key : CI[catKey(key)] ? catKey(key) : "other"; return `<div class="cic ${cls}">${svgI(CI[k], cls.includes("lg") ? 28 : 20)}</div>`; }
 function logo(text, cat, big = false) {
   const d = logoDomain(text);
@@ -120,7 +121,9 @@ async function load() {
       fetchAll("goal_moves", "created_at"), fetchAll("category_rules", "created_at"), fetchAll("subscriptions", "created_at"),
       sb.from("settings").select("*").maybeSingle(),
     ]);
-    Object.assign(S, { accounts: accounts.reverse(), tx, goals: goals.reverse(), moves, rules, subs });
+    // Борги (частина 2) — якщо таблиць ще немає, просто порожньо
+    const [debts, debtMoves] = await Promise.all([fetchAll("debts", "created_at").catch(() => []), fetchAll("debt_moves", "created_at").catch(() => [])]);
+    Object.assign(S, { accounts: accounts.reverse(), tx, goals: goals.reverse(), moves, rules, subs, debts, debtMoves });
     if (st.data) S.settings = { ...S.settings, ...st.data };
     setLang(S.settings.lang);
     await advanceSubs();
@@ -435,7 +438,127 @@ function accountsTab() {
       ${priv.length ? sumRow(BANKLOGO.privat, "PrivatBank", sum(priv), 'data-mtab="accounts"') : ""}
       ${sumRow(cic("cash"), t("cash_total"), sum(cash), 'data-mtab="reserves"')}</section>
     <section class="g card appear"><h2 style="margin-bottom:4px">${t("accounts")}</h2>${cards(mono, BANKLOGO.mono)}${cards(priv, BANKLOGO.privat)}${cards(oth, cic("card"))}</section>
-    ${jars.length ? `<section class="g card appear"><h2 style="margin-bottom:4px">${t("jars")}</h2>${jars.map((j) => goalRow(j.name, balance(j), Number(j.goal || 0), j.currency, cic("savings"))).join("")}</section>` : ""}`;
+    ${jars.length ? `<section class="g card appear"><h2 style="margin-bottom:4px">${t("jars")}</h2>${jars.map((j) => goalRow(j.name, balance(j), Number(j.goal || 0), j.currency, cic("savings"))).join("")}</section>` : ""}
+    ${debtsCard()}`;
+}
+
+// ---------- борги / гроші від батьків ----------
+const debtPaid = (d) => S.debtMoves.filter((m) => m.debt_id === d.id).reduce((s, m) => s + Number(m.amount), 0);
+const debtLeft = (d) => Math.max(0, Number(d.amount) - debtPaid(d));
+const openDebts = (dir) => S.debts.filter((d) => !d.closed_at && (!dir || d.direction === dir));
+function debtsCard() {
+  const open = openDebts();
+  const owe = open.filter((d) => d.direction === "owe").reduce((s, d) => s + uah(debtLeft(d), d.currency), 0);
+  const owed = open.filter((d) => d.direction === "owed").reduce((s, d) => s + uah(debtLeft(d), d.currency), 0);
+  const closed = S.debts.filter((d) => d.closed_at).slice(0, 3);
+  return `<section class="g card appear"><div class="between" style="margin-bottom:2px"><div><h2>${t("debts")}</h2><div class="mut" style="font-size:13px">${t("debts_sub")}</div></div>
+      <button class="iconbtn" style="width:34px;height:34px;color:var(--rose-d)" data-act="new-debt" aria-label="${t("debt_new")}">${ic("plus", 20)}</button></div>
+    ${owe || owed ? `<div class="row" style="gap:8px;margin:8px 0 4px">${owe ? `<div class="stat tint-p" style="flex:1"><span>${t("debt_i_owe")}</span><b class="num">${fmt0(owe)}</b></div>` : ""}${owed ? `<div class="stat tint-g" style="flex:1"><span>${t("debt_they_owe")}</span><b class="num">${fmt0(owed)}</b></div>` : ""}</div>` : ""}
+    ${open.map((d) => debtRow(d)).join("") || `<div class="empty">${t("debt_none")}</div>`}
+    ${closed.map((d) => debtRow(d)).join("")}</section>`;
+}
+function debtRow(d) {
+  const paid = debtPaid(d), total = Number(d.amount), p = Math.min(1, paid / total);
+  const sub = d.closed_at ? t("debt_closed") : `${d.direction === "owe" ? t("debt_owe") : t("debt_owed")} · ${t("debt_left")} ${fmt0(debtLeft(d), d.currency)}`;
+  return `<div class="op" data-debt="${esc(d.id)}" role="button" style="${d.closed_at ? "opacity:.55" : ""}">${cic(/мам|тат|бат|пап|родит/i.test(d.person) ? "parents" : "debt")}
+    <div class="t"><b>${esc(d.person)}</b><span>${esc(sub)}</span><div class="bar" style="height:5px;margin-top:6px"><i style="width:${p * 100}%"></i></div></div>
+    <div class="s num" style="font-size:14px">${fmt0(paid, d.currency)} / ${fmt0(total, d.currency)}</div><span class="chev">${ic("chev", 16)}</span></div>`;
+}
+const accOptions = (cur, withNone) => (withNone ? `<option value="">${esc(t("debt_no_tx"))}</option>` : "") +
+  live().filter((a) => a.bank !== "jar").map((a) => opt(a.id, cur, `${a.name} · ${a.currency}`)).join("");
+async function closeIfPaid(debtId) {
+  const d = S.debts.find((x) => x.id === debtId); if (!d) return;
+  const { data } = await sb.from("debt_moves").select("amount").eq("debt_id", debtId);
+  const paid = (data ?? []).reduce((s, m) => s + Number(m.amount), 0);
+  await sb.from("debts").update({ closed_at: paid >= Number(d.amount) - 0.009 ? new Date().toISOString() : null }).eq("id", debtId);
+}
+// Новий борг (з нуля або з операції-надходження/списання)
+function newDebtSheet(fromTx) {
+  const st = { dir: fromTx ? (fromTx.amount > 0 ? "owe" : "owed") : "owe" };
+  const people = [...new Set(S.debts.map((d) => d.person))].slice(0, 6);
+  openSheet(`<h2>${t("debt_new")}</h2>
+    <div class="seg g" id="dDir">${[["owe", "debt_owe"], ["owed", "debt_owed"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${v === st.dir ? "on" : ""}">${t(l)}</button>`).join("")}</div>
+    <label class="l" for="dP">${t("debt_person")}</label><input id="dP" placeholder="Тато" value="">
+    <div class="chips" id="dPc">${[...new Set(["Тато", "Мама", ...people])].map((p) => `<button type="button" data-p="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+    <div class="grid2"><div><label class="l" for="dA">${t("amount")}</label><input id="dA" inputmode="decimal" value="${fromTx ? Math.abs(fromTx.amount) : ""}"></div>
+      <div><label class="l" for="dC">${t("currency")}</label><select id="dC">${CURS.map((c) => opt(c, fromTx?.currency || "UAH", c)).join("")}</select></div></div>
+    ${fromTx ? "" : `<label class="l" for="dAcc" id="dAccL">${t("debt_acc_in")}</label><select id="dAcc">${accOptions("", true)}</select>`}
+    <label class="l" for="dN">${t("comment")}</label><input id="dN">
+    <button class="btn pri w" style="margin-top:16px" id="dGo">${t("save")}</button>`, () => {
+    $("dDir").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; st.dir = b.dataset.v;
+      $("dDir").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); if ($("dAccL")) $("dAccL").textContent = t(st.dir === "owe" ? "debt_acc_in" : "debt_acc_out"); };
+    $("dPc").onclick = (e) => { const b = e.target.closest("button"); if (b) $("dP").value = b.dataset.p; };
+    $("dGo").onclick = async () => {
+      const person = $("dP").value.trim(); if (!person) return $("dP").focus();
+      const amount = num($("dA").value); if (!(amount > 0)) return $("dA").focus();
+      const { data: d, error } = await sb.from("debts").insert({ owner: S.user.id, person, direction: st.dir, amount, currency: $("dC").value, note: $("dN").value.trim() || null }).select().single();
+      if (error) return toast(error.message);
+      const desc = `${t("debts")}: ${person}`;
+      if (fromTx) await sb.from("transactions").update({ kind: "transfer", category: "debt", debt_id: d.id }).eq("id", fromTx.id);
+      else if ($("dAcc").value) {
+        const acc = accById($("dAcc").value);
+        await sb.from("transactions").insert({ owner: S.user.id, account_id: acc.id, amount: st.dir === "owe" ? amount : -amount, currency: acc.currency, description: desc, kind: "transfer", category: "debt", source: "manual", debt_id: d.id, occurred_at: new Date().toISOString() });
+      }
+      closeSheet(); toast(t("saved")); load();
+    };
+  });
+}
+// Картка боргу: історія, повернути частину
+function debtSheet(id) {
+  const d = S.debts.find((x) => x.id === id); if (!d) return;
+  const moves = S.debtMoves.filter((m) => m.debt_id === id);
+  const start = S.tx.find((x) => x.debt_id === id && !moves.some((m) => m.tx_id === x.id));
+  const left = debtLeft(d), back = d.direction === "owe" ? t("debt_return") : t("debt_got_back");
+  openSheet(`<div class="row" style="margin-bottom:6px">${cic(/мам|тат|бат|пап|родит/i.test(d.person) ? "parents" : "debt", "lg")}<div><h2>${esc(d.person)}</h2>
+      <div class="mut" style="font-size:13px">${d.direction === "owe" ? t("debt_owe") : t("debt_owed")} · ${esc(fdate(d.created_at, { day: "numeric", month: "long", year: "numeric" }))}</div></div></div>
+    <div class="g card" style="padding:4px 14px">
+      <div class="kv"><span>${t("amount")}</span><b class="num">${fmt(d.amount, d.currency)}</b></div>
+      <div class="kv"><span>${t("debt_returned")}</span><span class="num">${fmt(debtPaid(d), d.currency)}</span></div>
+      <div class="kv"><span>${t("debt_left")}</span><b class="num">${fmt(left, d.currency)}</b></div>
+      ${d.note ? `<div class="kv"><span>${t("comment")}</span><span>${esc(d.note)}</span></div>` : ""}
+    </div>
+    ${left > 0 ? `<h2 style="font-size:16px;margin-top:6px">${back}</h2>
+      <div class="grid2"><div><label class="l" for="rA">${t("amount")}</label><input id="rA" inputmode="decimal" value="${Math.round(left * 100) / 100}"></div>
+        <div><label class="l" for="rAcc">${d.direction === "owe" ? t("debt_acc_out") : t("to_account") || t("account")}</label><select id="rAcc">${accOptions(store.get("lastAcc", ""), true)}</select></div></div>
+      <button class="btn pri w" style="margin-top:12px" id="rGo">${back}</button>` : `<div class="empty">✅ ${t("debt_closed")}</div>`}
+    ${moves.length || start ? `<h2 style="font-size:16px;margin-top:14px">${t("debt_history")}</h2>
+      ${start ? `<div class="it"><span style="white-space:nowrap">${esc(fdate(start.occurred_at, { day: "numeric", month: "short" }))}</span><span class="mut">${esc(start.description || "")}</span><b class="num">${fmt(start.amount, start.currency)}</b></div>` : ""}
+      ${moves.map((m) => `<div class="it"><span style="white-space:nowrap">${esc(fdate(m.created_at, { day: "numeric", month: "short" }))}</span><span class="mut">${esc(t("debt_returned"))}</span><b class="num">${fmt(m.amount, d.currency)}</b></div>`).join("")}` : ""}
+    <button class="btn soft w" style="margin-top:16px;color:var(--red)" id="dDel">${t("debt_del")}</button>`, () => {
+    if ($("rGo")) $("rGo").onclick = async () => {
+      const amount = num($("rA").value); if (!(amount > 0)) return $("rA").focus();
+      let txId = null;
+      if ($("rAcc").value) {
+        const acc = accById($("rAcc").value); store.set("lastAcc", acc.id);
+        const { data, error } = await sb.from("transactions").insert({ owner: S.user.id, account_id: acc.id, amount: d.direction === "owe" ? -amount : amount, currency: acc.currency,
+          description: `${t("debt_repay_of")}: ${d.person}`, kind: "transfer", category: "debt", source: "manual", debt_id: d.id, occurred_at: new Date().toISOString() }).select("id").single();
+        if (error) return toast(error.message); txId = data.id;
+      }
+      const { error } = await sb.from("debt_moves").insert({ owner: S.user.id, debt_id: d.id, amount, tx_id: txId });
+      if (error) return toast(error.message);
+      await closeIfPaid(d.id); closeSheet(); toast(t("saved")); load();
+    };
+    confirmBtn($("dDel"), async () => {
+      await sb.from("transactions").update({ debt_id: null }).eq("debt_id", d.id);
+      await sb.from("debts").delete().eq("id", d.id); closeSheet(); toast(t("deleted")); load();
+    });
+  });
+}
+// Операцію з банку позначити як повернення боргу
+function repayPick(x) {
+  const dir = x.amount < 0 ? "owe" : "owed";
+  const list = openDebts(dir);
+  if (!list.length) return toast(t("debt_none"));
+  openSheet(`<h2>${t("debt_pick")}</h2>${list.map((d) => debtRow(d).replace('data-debt=', 'data-pick=')).join("")}`, () => {
+    $("sheetEl").onclick = async (e) => {
+      const r = e.target.closest("[data-pick]"); if (!r) return;
+      const d = S.debts.find((y) => y.id === r.dataset.pick);
+      const amount = Math.min(Math.abs(Number(x.amount)), debtLeft(d) || Math.abs(Number(x.amount)));
+      await sb.from("transactions").update({ kind: "transfer", category: "debt", debt_id: d.id }).eq("id", x.id);
+      await sb.from("debt_moves").insert({ owner: S.user.id, debt_id: d.id, amount, tx_id: x.id });
+      await closeIfPaid(d.id); closeSheet(); toast(t("saved")); load();
+    };
+  });
 }
 function goalRow(name, saved, target, cur = "UAH", iconHtml = "", attrs = "") {
   const p = target > 0 ? Math.min(1, saved / target) : 0;
@@ -520,6 +643,7 @@ function moreView() {
     ${row("edit-lang", "globe", t("language"), getLang() === "uk" ? "Українська" : "Русский")}
     ${row("edit-budget", "finance", t("budget"), S.settings.budget ? fmt0(S.settings.budget) : "—")}
     ${row("plan", "savings", t("savings_plan"), S.settings.savings_plan ? fmt0(S.settings.savings_plan) : "—")}
+    ${row("debts", "parents", t("debts"), t("debts_sub"))}
   </section>
   <section class="g card appear"><h2 style="margin-bottom:4px">${t("banks")}</h2>
     <button class="btn pri w" style="margin:8px 0" data-act="mono-connect">${t("connect_mono")}</button>
@@ -535,7 +659,7 @@ function moreView() {
     ${S.rules.map((r) => `<div class="op">${cic(r.category)}<div class="t"><b>«${esc(r.pattern)}»</b><span>${esc(catName(r.category))}</span></div><button class="btn soft sm" data-act="del-rule" data-id="${esc(r.id)}">${t("delete")}</button></div>`).join("") || `<div class="empty">${t("nothing_yet")}</div>`}
   </section>
   <section class="g card appear">${row("logout", "out", t("logout"))}</section>
-  <p class="mut" style="text-align:center;margin-top:14px">MONEO · 1.2</p>`;
+  <p class="mut" style="text-align:center;margin-top:14px">MONEO · 1.3</p>`;
 }
 
 // ---------- листы ----------
@@ -574,6 +698,9 @@ function txSheet(id) {
       ${same.length ? `<div class="kv"><span>${t("history_here")}</span><span class="num">${esc(t("times", { n: same.length + 1, s: fmt0(-[x, ...same].filter((y) => y.kind === "expense").reduce((s, y) => s + uah(y.amount, y.currency), 0)) }))}</span></div>` : ""}
     </div>
     ${items.length ? `<details style="margin-bottom:10px"><summary class="mut">${t("receipt")}: ${items.length}</summary>${items.map((i) => `<div class="it"><span>${esc(i.name)}</span><span class="mut">${esc(catName(i.category))}</span><b class="num">${fmt(i.amount)}</b></div>`).join("")}</details>` : ""}
+    ${x.debt_id ? `<button class="btn soft w" style="margin-bottom:10px" data-act="open-debt" data-id="${esc(x.debt_id)}">🤝 ${esc(S.debts.find((d) => d.id === x.debt_id)?.person || t("debts"))}</button>`
+      : `<div class="chips" style="margin-bottom:10px">${x.amount > 0 ? `<button type="button" id="mParents">👨‍👩‍👧 ${t("mark_parents")}</button><button type="button" id="mDebt">🤝 ${t("mark_debt")}</button>` : `<button type="button" id="mDebt">🤝 ${t("mark_debt")}</button>`}
+        ${openDebts(x.amount < 0 ? "owe" : "owed").length ? `<button type="button" id="mRepay">↩️ ${t("mark_repay")}</button>` : ""}</div>`}
     <div class="seg g" id="kSeg">${[["expense", "expense"], ["income", "income1"], ["transfer", "transfer"]].map(([v, l]) => `<button type="button" data-k="${v}" class="${v === st.kind ? "on" : ""}">${t(l)}</button>`).join("")}</div>
     <div class="chips" id="kCats">${catChips(st.kind, st.cat)}</div>
     <label class="l" for="eNote">${t("comment")}</label><input id="eNote" value="${esc(x.note || "")}">
@@ -581,6 +708,9 @@ function txSheet(id) {
     <div class="row" style="margin-top:16px"><button class="btn pri" style="flex:1" id="eSave">${t("save")}</button><button class="btn soft" id="eDel" style="color:var(--red)">${t("delete")}</button></div>`,
   () => {
     bindKind(st);
+    if ($("mParents")) $("mParents").onclick = async () => { await sb.from("transactions").update({ kind: "income", category: "parents" }).eq("id", x.id); closeSheet(); toast(t("saved")); load(); };
+    if ($("mDebt")) $("mDebt").onclick = () => newDebtSheet(x);
+    if ($("mRepay")) $("mRepay").onclick = () => repayPick(x);
     $("eSave").onclick = async () => {
       const upd = { kind: st.kind, category: st.cat, note: $("eNote").value.trim() || null, description: $("eTitle").value.trim() || x.description };
       const { error } = await sb.from("transactions").update(upd).eq("id", x.id);
@@ -1045,7 +1175,7 @@ async function importStatement(file, accId) {
 
 // ---------- события ----------
 document.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-nav],[data-range],[data-anr],[data-mtab],[data-stab],[data-tx],[data-sub],[data-acc],[data-res],[data-goal],[data-cat],[data-q],[data-found-yes],[data-found-no],[data-anoff],[data-caloff],[data-act]");
+  const el = e.target.closest("[data-nav],[data-range],[data-anr],[data-mtab],[data-stab],[data-tx],[data-sub],[data-acc],[data-res],[data-goal],[data-cat],[data-q],[data-found-yes],[data-found-no],[data-anoff],[data-caloff],[data-debt],[data-act]");
   if (!el || el.closest(".sheet") && !el.dataset.act && !el.dataset.tx) return;
   const d = el.dataset;
   if (d.nav) { UI.view = d.nav; render(); scrollTo(0, 0); return; }
@@ -1060,6 +1190,7 @@ document.addEventListener("click", async (e) => {
   if (d.acc) return accSheet(d.acc);
   if (d.res) return reserveSheet(d.res);
   if (d.goal) return goalSheet(d.goal);
+  if (d.debt) return debtSheet(d.debt);
   if (d.cat) { Object.assign(UI, { view: "money", moneyTab: "ops", fCat: d.cat, q: "" }); render(); return scrollTo(0, 0); }
   if (d.q) { Object.assign(UI, { view: "money", moneyTab: "ops", q: d.q, fCat: "" }); render(); return scrollTo(0, 0); }
   if (d.foundYes != null) { const f = detectSubs()[+d.foundYes]; if (f) subSheet(null, f); return; }
@@ -1081,6 +1212,9 @@ document.addEventListener("click", async (e) => {
     case "new-sub": return subSheet();
     case "new-reserve": return reserveSheet(null);
     case "new-goal": return goalSheet(null);
+    case "new-debt": return newDebtSheet();
+    case "open-debt": return debtSheet(d.id);
+    case "debts": Object.assign(UI, { view: "money", moneyTab: "accounts" }); render(); setTimeout(() => document.querySelector("[data-act=new-debt]")?.scrollIntoView({ block: "center" }), 50); return;
     case "edit-acc": return accSheet(d.id);
     case "edit-budget": return simpleSheet(t("budget"), "budget", S.settings.budget || "", (v) => saveSettings({ budget: Math.max(0, num(v)) }));
     case "edit-profile": return simpleSheet(t("name"), "display_name", S.settings.display_name, (v) => saveSettings({ display_name: v.trim() || "Вікторія" }), "text");

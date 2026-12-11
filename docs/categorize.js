@@ -7,8 +7,8 @@ export const EXPENSE_KEYS = [
   "groceries", "cafe", "transport", "health", "beauty", "clothes", "home", "utilities", "subscriptions",
   "travel", "education", "gifts", "pets", "fun", "delivery", "shopping", "transfers", "finance", "cash", "other",
 ];
-export const INCOME_KEYS = ["salary", "scholarship", "sidejob", "cashback", "transfers_in", "gift_in", "refund", "other_in"];
-export const TRANSFER_KEYS = ["own", "savings"];
+export const INCOME_KEYS = ["salary", "scholarship", "sidejob", "cashback", "transfers_in", "gift_in", "parents", "refund", "other_in"];
+export const TRANSFER_KEYS = ["own", "savings", "debt"];
 
 // Подсказки для ИИ (распознавание чеков)
 export const CATEGORY_HINTS = {
