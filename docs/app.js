@@ -1,9 +1,9 @@
 // MONEO — персональный финансовый помощник (часть 1)
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { categorize, EXPENSE_KEYS, INCOME_KEYS, TRANSFER_KEYS } from "./categorize.js?v=21";
-import { t, setLang, getLang, locale, catName, catEmoji, catKey, vocative, setCustomCats, isCustom, catTop, catParent } from "./i18n.js?v=21";
-import { logoDomain, logoUrl } from "./logos.js?v=21";
+import { categorize, EXPENSE_KEYS, INCOME_KEYS, TRANSFER_KEYS } from "./categorize.js?v=22";
+import { t, setLang, getLang, locale, catName, catEmoji, catKey, vocative, setCustomCats, isCustom, catTop, catParent } from "./i18n.js?v=22";
+import { logoDomain, logoUrl } from "./logos.js?v=22";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
@@ -296,6 +296,18 @@ function detectSubs() {
   return found;
 }
 
+// Що рахувати в загальному балансі
+function totalPickSheet() {
+  const sel = Array.isArray(S.settings.total_accs) ? new Set(S.settings.total_accs) : new Set(bankAccs().map((a) => a.id));
+  const groups = [[t("accounts"), live().filter((a) => a.bank !== "jar" && a.bank !== "cash")], [t("jars"), live().filter((a) => a.bank === "jar")], [t("reserves"), live().filter((a) => a.bank === "cash")]];
+  openSheet(`<h2>${t("total_pick")}</h2><p class="mut" style="margin:0 0 6px;font-size:13.5px">${t("total_pick_hint")}</p>
+    ${groups.filter(([, l]) => l.length).map(([g, l]) => `<label class="l">${esc(g)}</label>${l.map((a) => `<label class="check" style="margin:4px 0"><input type="checkbox" class="tp" value="${esc(a.id)}" ${sel.has(a.id) ? "checked" : ""}> ${esc(a.name)} <span class="mut" style="margin-left:auto">${fmt0(balance(a), a.currency)}</span></label>`).join("")}`).join("")}
+    <div class="row" style="margin-top:16px"><button class="btn pri" style="flex:1" id="tpS">${t("save")}</button><button class="btn soft" id="tpAll">${t("total_all")}</button></div>`, () => {
+    $("tpS").onclick = async () => { await saveSettings({ total_accs: [...document.querySelectorAll(".tp:checked")].map((i) => i.value) }); closeSheet(); toast(t("saved")); render(); };
+    $("tpAll").onclick = async () => { await saveSettings({ total_accs: null }); closeSheet(); toast(t("saved")); render(); };
+  });
+}
+
 // ---------- аналіз Monobank: історія за 3 місяці (ліміт банку — 1 запит на хвилину) ----------
 async function monoScan(start = false) {
   let st = store.get("monoScan", null);
@@ -535,13 +547,16 @@ const BANKLOGO = { mono: '<div class="logo" style="background:#111;color:#fff;fo
 function accountsTab() {
   const banks = bankAccs(), cash = cashAccs();
   const sum = (l) => l.reduce((s, a) => s + uah(balance(a), a.currency), 0);
-  const total = sum(banks); // резерви (готівка) не входять у загальний баланс — вони показані окремо
+  // у загальний баланс — вибрані рахунки (за замовчуванням усі картки банків; резерви й фонди — ні)
+  const sel = S.settings.total_accs;
+  const total = Array.isArray(sel) ? sum(live().filter((a) => sel.includes(a.id))) : sum(banks);
   const hide = (v) => (UI.hideTotal ? "•••" : v);
   const mono = banks.filter((a) => a.bank === "mono"), priv = banks.filter((a) => a.bank === "privat"), oth = banks.filter((a) => a.bank === "other");
   const sumRow = (lg, name, v, tab) => `<div class="op" ${tab}>${lg}<div class="t"><b>${name}</b></div><div class="s num">${hide(fmt0(v))}</div><span class="chev">${ic("chev", 16)}</span></div>`;
   const cards = (l, lg) => l.map((a) => `<div class="op" data-acc="${esc(a.id)}" role="button">${lg}<div class="t"><b>${esc(a.name)}</b><span>${esc(a.currency)}${syncedLabel(a) ? " · " + esc(syncedLabel(a)) : ""}</span></div><div class="s num">${hide(fmt(balance(a), a.currency))}</div></div>`).join("");
   const jars = live().filter((a) => a.bank === "jar");
-  return `<section class="gc card appear"><div class="between"><span style="color:var(--wt)">${t("total")}</span><button class="iconbtn" data-act="hide" style="width:36px;height:36px;color:#fff" aria-label="eye">${ic("eye", 20)}</button></div>
+  return `<section class="gc card appear"><div class="between"><span style="color:var(--wt)">${t("total")}</span><div class="row" style="gap:4px"><button class="iconbtn" data-act="total-pick" style="width:36px;height:36px;color:#fff" aria-label="choose">${ic("pencil", 18)}</button><button class="iconbtn" data-act="hide" style="width:36px;height:36px;color:#fff" aria-label="eye">${ic("eye", 20)}</button></div></div>
+    ${Array.isArray(S.settings.total_accs) ? `<div style="font-size:12.5px;color:var(--wt2)">${esc(t("total_sel", { n: S.settings.total_accs.filter((id) => accById(id)).length }))}</div>` : ""}
     <div class="num" style="font-size:36px;font-weight:600;letter-spacing:-.03em">${hide(fmt0(total))}</div></section>
     <section class="g card appear">
       ${mono.length ? sumRow(BANKLOGO.mono, "Monobank", sum(mono), 'data-mtab="accounts"') : ""}
@@ -761,11 +776,11 @@ function fundPage(id) {
     <p class="mut" style="font-size:12.5px;margin:6px 0 0">${t("fund_link_hint")}</p>
     <button class="btn soft w" style="margin-top:14px;color:var(--red)" id="fDel">${t("delete")}</button>`;
   return {
-    title: t("fund1"), right: [{ id: "pMore", icon: "dots" }],
+    title: t("fund1"), right: [{ id: "pEdit", icon: "pencil" }, { id: "pMore", icon: "dots" }],
     html: walletHtml({ icon: cic("parents", "lg round"), name: f.name,
       sub: fundDebt(f) ? t("fund_owe", { a: fmt0(fundDebt(f)) }) : acc ? "🔗 " + acc.name : t("funds_sub"),
       amount: fmt(fundBalance(f), acc?.currency || f.currency || "UAH"),
-      actions: [{ id: "aIn", icon: "plus", label: t("a_add") }, { id: "aOut", icon: "minus", label: t("a_take") }, { id: "aRet", icon: "swap2", label: t("a_ret") }, { id: "aMore", icon: "dots", label: t("a_more") }],
+      actions: [{ id: "aIn", icon: "plus", label: t("a_add") }, { id: "aOut", icon: "minus", label: t("a_take") }, { id: "aRet", icon: "swap2", label: t("a_ret") }],
       history: (acc ? `<p class="mut" style="font-size:12.5px;margin:0 0 6px">🔗 ${esc(t("fund_linked_info", { a: acc.name }))}</p>` : "") + hist, details }),
     bind: () => {
       bindWallet();
@@ -773,7 +788,10 @@ function fundPage(id) {
       $("aIn").onclick = () => (acc ? linkedHint() : fundMoveSheet(f, "in"));
       $("aOut").onclick = () => (acc ? linkedHint() : fundMoveSheet(f, "out"));
       $("aRet").onclick = () => (acc ? linkedHint() : fundMoveSheet(f, "return"));
-      $("aMore").onclick = $("pMore").onclick = () => { UI.wpTab = "d"; renderPage(); };
+      $("pMore").onclick = () => { UI.wpTab = "d"; renderPage(); };
+      $("pEdit").onclick = () => openSheet(`<h2>${t("edit")}</h2><label class="l" for="fRn">${t("title")}</label><input id="fRn" value="${esc(f.name)}">
+        <button class="btn pri w" style="margin-top:14px" id="fRs">${t("save")}</button>`, () => {
+        $("fRs").onclick = async () => { const name = $("fRn").value.trim(); if (!name) return $("fRn").focus(); await sb.from("funds").update({ name }).eq("id", f.id); closeSheet(); toast(t("saved")); load(); }; });
       $("pageEl").addEventListener("click", (e) => { const r = e.target.closest("[data-fm]"); if (r) fundMoveEdit(f, r.dataset.fm); });
       $("fAcc").onchange = async () => { await sb.from("funds").update({ account_id: $("fAcc").value || null }).eq("id", f.id); toast(t("saved")); load(); };
       confirmBtn($("fDel"), async () => { await sb.from("funds").delete().eq("id", f.id); closePage(); toast(t("deleted")); load(); });
@@ -1086,7 +1104,7 @@ function moreView() {
     ${S.rules.map((r) => `<div class="op">${cic(r.category)}<div class="t"><b>«${esc(r.pattern)}»</b><span>${esc(catName(r.category))}</span></div><button class="btn soft sm" data-act="del-rule" data-id="${esc(r.id)}">${t("delete")}</button></div>`).join("") || `<div class="empty">${t("nothing_yet")}</div>`}
   </section>
   <section class="g card appear">${row("logout", "out", t("logout"))}</section>
-  <p class="mut" style="text-align:center;margin-top:14px">MONEO · 1.9</p>`;
+  <p class="mut" style="text-align:center;margin-top:14px">MONEO · 1.10</p>`;
 }
 
 // ---------- листы ----------
@@ -1543,13 +1561,13 @@ function resPage(id) {
     html: walletHtml({ icon: resIcon(a).replace('class="cic', 'class="cic lg round'), name: a.name,
       sub: left ? t("fund_owe", { a: fmt0(left, a.currency) }) : a.description || (a.is_protected ? t("protected") : t("reserve1")),
       amount: fmt(balance(a), a.currency),
-      actions: [{ id: "aIn", icon: "plus", label: t("a_add") }, { id: "aOut", icon: "minus", label: t("a_take") }, { id: "aRet", icon: "swap2", label: t("a_ret") }, { id: "aMore", icon: "dots", label: t("a_more") }],
+      actions: [{ id: "aIn", icon: "plus", label: t("a_add") }, { id: "aOut", icon: "minus", label: t("a_take") }, { id: "aRet", icon: "swap2", label: t("a_ret") }],
       history: hist, details }),
     bind: () => {
       bindWallet();
       $("aIn").onclick = () => resMoveSheet(a, "in"); $("aOut").onclick = () => resMoveSheet(a, "out"); $("aRet").onclick = () => resMoveSheet(a, "ret");
       $("pEdit").onclick = () => editReserve(a);
-      $("aMore").onclick = $("pMore").onclick = () => openSheet(`<h2>${esc(a.name)}</h2>
+      $("pMore").onclick = () => openSheet(`<h2>${esc(a.name)}</h2>
         <button class="btn soft w" id="mMove" style="margin-top:10px">${t("move")}</button><button class="btn soft w" id="mEdit" style="margin-top:8px">${t("edit")}</button>`, () => {
         $("mMove").onclick = () => resMoveSheet(a, "move"); $("mEdit").onclick = () => editReserve(a); });
     },
@@ -1862,6 +1880,7 @@ document.addEventListener("click", async (e) => {
     case "new-debt": return newDebtSheet();
     case "new-fund": return newFundSheet();
     case "mono-scan": return monoScan(true);
+    case "total-pick": return totalPickSheet();
     case "open-fund": return fundSheet(d.id);
     case "parents-fund": return openParentsFund();
     case "limits": return limitsSheet();

@@ -4,7 +4,7 @@
 :root {
   color-scheme: light;
   --ink: #2f2529; --ink2: #4d3f45; --mut: #8a7880; --rose: #d07a97; --rose-d: #b05676; --rose-l: #f6dde6;
-  --milk: #f7f0f3; --green: #3f8a57; --green-l: #e3f1e6; --red: #b84a5a; --lilac: #ece3f5; --lilac-d: #6f5a8f;
+  --milk: #fbf8f9; --green: #3f8a57; --green-l: #e3f1e6; --red: #b84a5a; --lilac: #ece3f5; --lilac-d: #6f5a8f;
   --wt: rgba(255,255,255,.92); --wt2: rgba(255,255,255,.72);
   --r: 26px;
 }
@@ -14,7 +14,7 @@ html.in { background: var(--milk); }
 body {
   margin: 0; color: var(--ink); overflow-x: clip; letter-spacing: -.012em;
   font: 16px/1.38 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
-  background: linear-gradient(180deg, #9e8690 0, #ad939d 240px, #c3a8b2 560px, #dcc6ce 980px, #ecdfe4 1450px, var(--milk) 2100px) no-repeat;
+  background: linear-gradient(180deg, #9e8690 0, #b29aa4 200px, #d3c1c8 430px, #ede4e8 700px, #f8f4f6 1000px, #fdfbfc 1400px) no-repeat;
   min-height: 100vh; -webkit-font-smoothing: antialiased;
 }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
@@ -112,8 +112,8 @@ h2 { font-size: 17px; margin: 0; font-weight: 600; }
 .logo { width: 40px; height: 40px; border-radius: 11px; flex: none; display: grid; place-items: center; background: #fff; box-shadow: 0 1px 4px rgba(90,50,65,.12); overflow: hidden; }
 .logo img { width: 100%; height: 100%; object-fit: cover; }
 .logo.lg { width: 60px; height: 60px; border-radius: 16px; }
-.cic { width: 40px; height: 40px; border-radius: 12px; flex: none; display: grid; place-items: center; color: var(--rose-d);
-  background: linear-gradient(160deg, #fbe4ec, #f3d2de); box-shadow: inset 0 1px 0 rgba(255,255,255,.8); }
+.cic { width: 40px; height: 40px; border-radius: 12px; flex: none; display: grid; place-items: center; color: #8d6b79;
+  background: linear-gradient(160deg, #ffffff, #f4eef1); border: 1px solid rgba(120,90,100,.08); box-shadow: 0 1px 3px rgba(90,50,65,.06), inset 0 1px 0 #fff; }
 .cic.lg { width: 60px; height: 60px; border-radius: 16px; }
 .cic.round { border-radius: 50%; }
 .day { font-size: 13px; font-weight: 600; color: var(--mut); margin: 14px 0 0; text-transform: capitalize; }
@@ -230,7 +230,7 @@ label.l { display: block; font-size: 13px; color: var(--mut); margin: 12px 0 4px
 /* ===== повноекранні сторінки (резерв, фонд, операція) ===== */
 #pageRoot { position: relative; z-index: 38; }
 .page { position: fixed; inset: 0; z-index: 38; overflow: auto; -webkit-overflow-scrolling: touch;
-  background: linear-gradient(180deg, #9e8690 0%, #c9b3bc 32%, #efe3e8 70%, var(--milk) 100%);
+  background: linear-gradient(180deg, #9e8690 0, #b8a1ab 200px, #e3d7dc 420px, #f8f4f6 640px, #fdfbfc 100%);
   padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 24px); }
 .page.in { animation: pagein .28s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes pagein { from { transform: translateX(30px); opacity: .4; } }
@@ -244,14 +244,14 @@ label.l { display: block; font-size: 13px; color: var(--mut); margin: 12px 0 4px
 .wp-head span { font-size: 14px; color: rgba(255,255,255,.8); }
 .wp-head .cic.lg { width: 64px; height: 64px; background: rgba(255,255,255,.28); color: #fff; border: 1px solid rgba(255,255,255,.45); }
 .wp-amt { font-size: 40px; font-weight: 700; letter-spacing: -.03em; text-align: center; color: #fff; margin: 8px 0 16px; }
-.wp-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.wp-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
 .wp-acts button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); font-weight: 500; }
 .wp-ab { width: 100%; height: 58px; border-radius: 22px; display: grid; place-items: center; color: var(--ink); }
 .hrow { padding: 11px 0; align-items: flex-start; }
 .hrow .t span + span { margin-top: 1px; }
 .hic { width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center; }
 .hic-g { background: #e3f1e6; color: #3f8a57; }
-.hic-p { background: #fbe1e8; color: #c4536f; }
+.hic-p { background: #f6eef1; color: #b0566f; }
 /* операція */
 .tx-head { display: flex; align-items: center; gap: 14px; }
 .tx-head h2 { margin: 0; font-size: 20px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -270,7 +270,7 @@ label.l { display: block; font-size: 13px; color: var(--mut); margin: 12px 0 4px
 .cic.sm, .logo.sm { width: 32px; height: 32px; border-radius: 10px; }
 .cic.sm svg { width: 18px; height: 18px; }
 .logo.sm { font-size: 9.5px !important; }
-.pill { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; background: #fbe1e8; color: #a8435f; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; background: #f5eef1; color: #7d5868; font-size: 14px; font-weight: 500; white-space: nowrap; }
 input.bare, select.bare { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px 0 !important; min-height: 0; width: auto; }
 input.bare.r, select.bare.r { text-align: right; flex: 1; min-width: 0; direction: ltr; }
 select.bare.r { text-align-last: right; }
@@ -285,3 +285,8 @@ input.bare.h { font-size: 20px; font-weight: 700; width: 100%; }
 .rw .rc-thumb { width: 40px; height: 46px; transform: none; }
 
 #nCatIc { flex: none; display: flex; }
+
+/* поля дати на iPhone не вилазять за межі клітинки */
+.grid2 > div { min-width: 0; }
+input[type=date], input[type=time] { min-width: 0; width: 100%; max-width: 100%; display: block; -webkit-appearance: none; appearance: none; text-align: left; }
+input[type=date]::-webkit-date-and-time-value { text-align: left; }
