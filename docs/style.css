@@ -9,12 +9,12 @@
   --r: 26px;
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
-html { background: #9e8690; }
+html { background: #a68793; }
 html.in { background: var(--milk); }
 body {
   margin: 0; color: var(--ink); overflow-x: clip; letter-spacing: -.012em;
   font: 16px/1.38 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
-  background: linear-gradient(180deg, #9e8690 0, #b29aa4 200px, #d3c1c8 430px, #ede4e8 700px, #f8f4f6 1000px, #fdfbfc 1400px) no-repeat;
+  background: linear-gradient(180deg, #a68793 0, #b89ca8 200px, #d7c2ca 430px, #ede4e8 700px, #f8f4f6 1000px, #fdfbfc 1400px) no-repeat;
   min-height: 100vh; -webkit-font-smoothing: antialiased;
 }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
@@ -230,7 +230,7 @@ label.l { display: block; font-size: 13px; color: var(--mut); margin: 12px 0 4px
 /* ===== повноекранні сторінки (резерв, фонд, операція) ===== */
 #pageRoot { position: relative; z-index: 38; }
 .page { position: fixed; inset: 0; z-index: 38; overflow: auto; -webkit-overflow-scrolling: touch;
-  background: linear-gradient(180deg, #9e8690 0, #b8a1ab 200px, #e3d7dc 420px, #f8f4f6 640px, #fdfbfc 100%);
+  background: linear-gradient(180deg, #a68793 0, #bca2ad 200px, #e5d7dd 420px, #f8f4f6 640px, #fdfbfc 100%);
   padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 24px); }
 .page.in { animation: pagein .28s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes pagein { from { transform: translateX(30px); opacity: .4; } }
@@ -296,8 +296,9 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .cic.emo.lg { font-size: 30px; }
 .cic.emo.sm { font-size: 17px; }
 /* логотипи магазинів без рамок і білого фону */
-.logo:has(img) { background: transparent; box-shadow: none; }
-.logo img { border-radius: inherit; transform: scale(1.14); }
+.logo:has(img) { background: #fff; border-radius: 14px; box-shadow: 0 4px 14px rgba(90,50,65,.12), 0 1px 2px rgba(90,50,65,.06); }
+.logo.lg:has(img) { border-radius: 18px; }
+.logo img { width: 70%; height: 70%; object-fit: contain; border-radius: 0; }
 /* календар підписок — темний текст на світлому */
 .cal .calg span { color: var(--mut); }
 .cal .calg i { color: var(--ink); }
@@ -314,3 +315,6 @@ input[type=checkbox]:checked::after { content: ""; width: 6px; height: 11px; bor
 input[type=checkbox]:focus { box-shadow: none; }
 .fxline { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.25); font-size: 14px; color: var(--wt2); }
 .fxline b { color: #fff; font-weight: 600; font-size: 15px; }
+
+/* поля вибору в картках — з легкою тінню */
+.card select, .card input[type=file] { box-shadow: 0 3px 12px rgba(90,50,65,.09), 0 1px 2px rgba(90,50,65,.05); border-color: rgba(255,255,255,.9); }
