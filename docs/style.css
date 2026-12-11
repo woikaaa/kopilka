@@ -324,3 +324,6 @@ body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-inde
   height: calc(env(safe-area-inset-bottom) + 58px);
   background: linear-gradient(180deg, rgba(253,251,252,0) 0, #fdfbfc 22px, #fdfbfc 100%); }
 nav.tabs { background: rgba(253,250,251,.92); }
+
+.bar.done i { background: linear-gradient(90deg, #a9dcb6, #5fae78); }
+.plan-card .plan3 > div { cursor: pointer; }

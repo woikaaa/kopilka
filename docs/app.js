@@ -188,10 +188,11 @@ const expUAH = (list) => -list.filter((x) => x.kind === "expense").reduce((s, x)
 const incUAH = (list) => list.filter((x) => x.kind === "income").reduce((s, x) => s + uah(x.amount, x.currency), 0);
 const monthTx = (k = 0) => S.tx.filter((x) => inRange(x, startOfMonth(new Date(), k), startOfMonth(new Date(), k + 1)));
 
+// Рахунки, куди я відкладаю: за замовчуванням банки Monobank і резерви (готівка); можна додати валютні картки, конверт тощо
+const saveAccIds = () => new Set(Array.isArray(S.settings.save_accs) ? S.settings.save_accs : S.accounts.filter((a) => a.bank === "jar" || a.bank === "cash").map((a) => a.id));
+const savedMoves = (k = 0) => { const ids = saveAccIds(); return monthTx(k).filter((x) => x.amount > 0 && ids.has(x.account_id) && x.kind !== "income" || x.amount > 0 && catKey(x.category) === "savings" && ids.has(x.account_id)); };
 function savedThisMonth() {
-  const jar = new Set(S.accounts.filter((a) => a.bank === "jar").map((a) => a.id));
-  const m = monthTx();
-  const jars = m.filter((x) => jar.has(x.account_id)).reduce((s, x) => s + uah(x.amount, x.currency), 0);
+  const jars = savedMoves().reduce((s, x) => s + uah(x.amount, x.currency), 0);
   const from = startOfMonth();
   const goals = S.moves.filter((x) => new Date(x.created_at) >= from).reduce((s, x) => s + Number(x.amount), 0);
   return Math.max(0, jars + goals);
@@ -458,12 +459,6 @@ function homeView() {
   <div class="quick">${[["add", "plus", "q_add"], ["voice", "mic", "q_voice"], ["scan", "scan", "q_scan"], ["conv", "swap", "q_conv"]]
     .map(([a, i, k]) => `<button data-act="${a}"><span class="qi gc">${ic(i, 26)}</span>${t(k)}</button>`).join("")}</div>
   ${(() => { const ls = limitStatus(); return ls.length ? `<section class="g card appear"><div class="list-h"><h2>${t("limits_short")}</h2><button class="link" data-act="limits">${t("edit")} ${ic("chev", 16)}</button></div>${ls.slice(0, 4).map(limitRow).join("")}</section>` : ""; })()}
-  <section class="g card appear" data-act="plan" role="button">
-    <div class="row">${cic("cashback", "round")}<div style="flex:1"><h2>${t("plan")}</h2><div class="mut" style="font-size:13px">${t("plan_sub")}</div></div><span class="chev">${ic("chev", 18)}</span></div>
-    ${plan ? `<div class="plan3"><div class="p-min"><small>${t("p_min")}</small><b class="num">${fmt0(plan.min)}</b></div>
-      <div class="p-want"><small>✦ ${t("p_want")}</small><b class="num">${fmt0(plan.want)}</b></div>
-      <div class="p-max"><small>♛ ${t("p_max")}</small><b class="num">${fmt0(plan.max)}</b></div></div>` : `<p class="mut" style="margin:10px 0 0">${t("no_data")}</p>`}
-  </section>
   <button class="g afford" data-act="afford">${svgI(P.spark, 18)} ${t("can_afford")}</button>
   <section class="g card appear"><div class="list-h"><h2>${t("last_ops")}</h2><button class="link" data-act="all-ops">${t("all")} ${ic("chev", 16)}</button></div>
     ${last.length ? last.map((x) => opRow(x, false)).join("") : `<div class="empty">${t("nothing_yet")}</div>`}</section>
@@ -578,6 +573,7 @@ function accountsTab() {
     ${Array.isArray(S.settings.total_accs) ? `<div style="font-size:12.5px;color:var(--wt2)">${esc(t("total_sel", { n: S.settings.total_accs.filter((id) => accById(id)).length }))}</div>` : ""}
     <div class="num" style="font-size:36px;font-weight:600;letter-spacing:-.03em">${hide(fmt0(total))}</div>
     ${totFx ? `<div class="fxline" data-act="fx-info" role="button"><span>${t("fx_sep")} ⓘ</span><b class="num">${hide(totFx)}</b></div>` : ""}</section>
+    ${planCard()}
     <section class="g card appear">
       ${mono.length ? sumRow(BANKLOGO.mono, "Monobank", mono, 'data-mtab="accounts"') : ""}
       ${priv.length ? sumRow(BANKLOGO.privat, "PrivatBank", priv, 'data-mtab="accounts"') : ""}
@@ -1122,7 +1118,7 @@ function moreView() {
     ${S.rules.map((r) => `<div class="op">${cic(r.category)}<div class="t"><b>«${esc(r.pattern)}»</b><span>${esc(catName(r.category))}</span></div><button class="btn soft sm" data-act="del-rule" data-id="${esc(r.id)}">${t("delete")}</button></div>`).join("") || `<div class="empty">${t("nothing_yet")}</div>`}
   </section>
   <section class="g card appear">${row("logout", "out", t("logout"))}</section>
-  <p class="mut" style="text-align:center;margin-top:14px">MONEO · 1.14</p>`;
+  <p class="mut" style="text-align:center;margin-top:14px">MONEO · 1.15</p>`;
 }
 
 // ---------- листы ----------
@@ -1473,6 +1469,65 @@ function availInfo() {
     <div class="kv"><span>${t("savings_plan")}</span><b class="num">− ${fmt0(b.saveLeft)}</b></div>
     <div class="kv"><span>${t("avail_month")}</span><b class="num">${fmt0(b.availMonth)}</b></div>
     <div class="kv"><span>${t("daily_lim", { a: "" })}</span><b class="num">${fmt0(b.dailyLimit)} × ${b.daysLeft}</b></div></div>`);
+}
+// ---------- План накопичень (у розділі «Гроші») ----------
+function planCard() {
+  const goal = Number(S.settings.savings_plan || 0), saved = savedThisMonth(), p = savingsPlan();
+  const month = new Date().toLocaleDateString(locale(), { month: "long" });
+  const moves = savedMoves().slice(0, 4);
+  return `<section class="g card appear plan-card">
+    <div class="list-h"><div><h2>🐷 ${t("plan")}</h2><div class="mut" style="font-size:13px">${esc(t("plan_month", { m: month }))}</div></div><button class="link" data-act="plan">${t("edit")} ${ic("chev", 16)}</button></div>
+    ${goal ? `<div class="between" style="margin-top:8px"><span class="num" style="font-size:26px;font-weight:700">${fmt0(saved)}</span><span class="mut num">${t("of")} ${fmt0(goal)}</span></div>
+      <div class="bar ${saved >= goal ? "done" : ""}" style="margin:8px 0 4px"><i style="width:${Math.min(100, goal ? saved / goal * 100 : 0)}%"></i></div>
+      <div class="mut" style="font-size:13px">${saved >= goal ? t("plan_done") : t("plan_left", { a: fmt0(goal - saved) })}</div>`
+      : p ? `<p class="mut" style="margin:6px 0 8px;font-size:13.5px">${t("plan_pick")}</p><div class="plan3">${[["min", "p-min", "p_min"], ["want", "p-want", "p_want"], ["max", "p-max", "p_max"]].map(([k, c, l]) => `<div class="${c}" data-act="plan-set" data-v="${p[k]}" role="button"><small>${t(l)}</small><b class="num">${fmt0(p[k])}</b></div>`).join("")}</div>`
+      : `<p class="mut">${t("no_data")}</p>`}
+    <button class="btn pri w" style="margin-top:12px" data-act="put-aside">＋ ${t("put_aside")}</button>
+    ${moves.length ? `<div style="margin-top:8px">${moves.map((x) => `<div class="op" data-tx="${esc(x.id)}" style="padding:7px 0">${(() => { const ac = accById(x.account_id) || {}; return ac.bank === "jar" ? cic("savings") : ac.bank === "cash" ? resIcon(ac) : BANKLOGO[ac.bank] || cic("card"); })()}<div class="t"><b>${esc(accById(x.account_id)?.name || "")}</b><span>${esc(fdate(x.occurred_at, { day: "numeric", month: "short" }))}${x.note ? " · " + esc(x.note) : ""}</span></div><div class="s num plus">+${fmt(x.amount, x.currency, 0)}</div></div>`).join("")}</div>` : ""}
+  </section>`;
+}
+// Відкласти: куди (готівка, валютна картка, банка, конверт), скільки, звідки
+function putAsideSheet() {
+  const ids = saveAccIds();
+  const dests = live().filter((a) => ids.has(a.id));
+  const others = live().filter((a) => !ids.has(a.id) && a.bank !== "jar");
+  const last = store.get("putTo", dests[0]?.id || "");
+  const synced = (a) => a && (a.bank === "mono" || a.bank === "jar" || a.synced_at || (a.bank === "privat"));
+  openSheet(`<h2>🐷 ${t("put_aside")}</h2>
+    <label class="l" for="pTo">${t("put_where")}</label><select id="pTo">${dests.map((a) => opt(a.id, last, `${a.name} · ${a.currency}`)).join("")}</select>
+    <p class="mut" style="font-size:12.5px;margin:6px 0 0" id="pHint"></p>
+    <div id="pForm">
+      <div class="grid2"><div><label class="l" for="pUah">${t("put_uah")}</label><input id="pUah" class="num" inputmode="decimal" placeholder="500"></div>
+        <div id="pFxW"><label class="l" for="pFx" id="pFxL"></label><input id="pFx" class="num" inputmode="decimal"></div></div>
+      <label class="l" for="pFrom">${t("from")}</label><select id="pFrom"><option value="">${esc(t("put_none_from"))}</option>${others.map((a) => opt(a.id, "", a.name)).join("")}</select>
+      <label class="l" for="pNote">${t("comment")}</label><input id="pNote" placeholder="${esc(t("put_note_ph"))}">
+      <button class="btn pri w" style="margin-top:14px" id="pGo">${t("save")}</button></div>
+    <details style="margin-top:14px"><summary class="mut">${t("save_accs_t")}</summary><p class="mut" style="font-size:12.5px">${t("save_accs_hint")}</p>
+      ${live().map((a) => `<label class="check" style="margin:4px 0"><input type="checkbox" class="sa" value="${esc(a.id)}" ${ids.has(a.id) ? "checked" : ""}> ${esc(a.name)} <span class="mut" style="margin-left:auto">${esc(a.currency)}</span></label>`).join("")}
+      <button class="btn soft w" style="margin-top:8px" id="saGo">${t("save")}</button></details>`, () => {
+    const upd = () => {
+      const d = accById($("pTo").value); if (!d) return;
+      $("pFxW").classList.toggle("hidden", d.currency === "UAH"); $("pFxL").textContent = `${t("put_got")}, ${d.currency}`;
+      const bank = synced(d) && d.bank !== "cash";
+      $("pHint").textContent = bank ? t("put_bank_hint") : "";
+      $("pForm").classList.toggle("hidden", bank);
+    };
+    const conv = () => { const d = accById($("pTo").value); if (d && d.currency !== "UAH") $("pFx").value = Math.round(num($("pUah").value) / (rate(d.currency) || 1) * 100) / 100 || ""; };
+    $("pTo").onchange = () => { upd(); conv(); }; $("pUah").oninput = conv;
+    $("pFx").oninput = () => { const d = accById($("pTo").value); if (d) $("pUah").value = Math.round(num($("pFx").value) * (rate(d.currency) || 1)) || ""; };
+    upd();
+    $("pGo").onclick = async () => {
+      const d = accById($("pTo").value), v = num($("pUah").value); if (!d || !(v > 0)) return $("pUah").focus();
+      const amt = d.currency === "UAH" ? v : num($("pFx").value) || Math.round(v / (rate(d.currency) || 1) * 100) / 100;
+      const note = $("pNote").value.trim() || null, base = { owner: S.user.id, source: "manual", occurred_at: new Date().toISOString(), note, kind: "transfer", category: "savings" };
+      const rows = [{ ...base, account_id: d.id, amount: amt, currency: d.currency, description: t("put_aside") }];
+      const from = accById($("pFrom").value);
+      if (from) rows.push({ ...base, account_id: from.id, amount: -(from.currency === "UAH" ? v : Math.round(v / (rate(from.currency) || 1) * 100) / 100), currency: from.currency, description: `→ ${d.name}` });
+      const { error } = await sb.from("transactions").insert(rows); if (error) return toast(error.message);
+      store.set("putTo", d.id); closeSheet(); toast("🐷 " + t("saved")); load();
+    };
+    $("saGo").onclick = async () => { await saveSettings({ save_accs: [...document.querySelectorAll(".sa:checked")].map((i) => i.value) }); toast(t("saved")); closeSheet(); render(); };
+  });
 }
 function planSheet() {
   const p = savingsPlan();
@@ -1899,6 +1954,8 @@ document.addEventListener("click", async (e) => {
     case "new-fund": return newFundSheet();
     case "mono-scan": return monoScan(true);
     case "total-pick": return totalPickSheet();
+    case "put-aside": return putAsideSheet();
+    case "plan-set": await saveSettings({ savings_plan: Number(d.v) }); toast(t("saved")); return render();
     case "fx-info": return openSheet(`<h2>💱 ${t("fx_sep")}</h2><p>${t("fx_hint")}</p>`);
     case "open-fund": return fundSheet(d.id);
     case "parents-fund": return openParentsFund();
