@@ -318,3 +318,9 @@ input[type=checkbox]:focus { box-shadow: none; }
 
 /* поля вибору в картках — з легкою тінню */
 .card select, .card input[type=file] { box-shadow: 0 3px 12px rgba(90,50,65,.09), 0 1px 2px rgba(90,50,65,.05); border-color: rgba(255,255,255,.9); }
+
+/* під нижньою панеллю нічого не просвічує: суцільна світла підкладка до самого низу екрана */
+body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; pointer-events: none;
+  height: calc(env(safe-area-inset-bottom) + 58px);
+  background: linear-gradient(180deg, rgba(253,251,252,0) 0, #fdfbfc 22px, #fdfbfc 100%); }
+nav.tabs { background: rgba(253,250,251,.92); }
