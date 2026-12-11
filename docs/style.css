@@ -290,3 +290,27 @@ input.bare.h { font-size: 20px; font-weight: 700; width: 100%; }
 .grid2 > div { min-width: 0; }
 input[type=date], input[type=time] { min-width: 0; width: 100%; max-width: 100%; display: block; -webkit-appearance: none; appearance: none; text-align: left; }
 input[type=date]::-webkit-date-and-time-value { text-align: left; }
+
+/* смайлики категорій на пастельному фоні */
+.cic.emo { border: 0; box-shadow: none; font-size: 21px; line-height: 1; }
+.cic.emo.lg { font-size: 30px; }
+.cic.emo.sm { font-size: 17px; }
+/* логотипи магазинів без рамок і білого фону */
+.logo:has(img) { background: transparent; box-shadow: none; }
+.logo img { border-radius: inherit; transform: scale(1.14); }
+/* календар підписок — темний текст на світлому */
+.cal .calg span { color: var(--mut); }
+.cal .calg i { color: var(--ink); }
+.cal .calg i.today { outline: 1.5px solid var(--rose); }
+.cal .monthnav span { color: var(--ink); }
+.cal .monthnav button { color: var(--ink2); }
+/* інсайти */
+.ins .e { width: 40px; height: 40px; border-radius: 12px; flex: none; display: grid; place-items: center; font-size: 21px; background: #f4eff2; }
+/* чекбокси без білого кільця */
+input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; min-height: 24px; padding: 0; margin: 0; flex: none; border-radius: 8px;
+  border: 1.5px solid rgba(120,90,100,.32); background: rgba(255,255,255,.75); box-shadow: none; display: grid; place-items: center; cursor: pointer; }
+input[type=checkbox]:checked { background: var(--rose); border-color: var(--rose); }
+input[type=checkbox]:checked::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: translate(0, -1px) rotate(45deg); }
+input[type=checkbox]:focus { box-shadow: none; }
+.fxline { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.25); font-size: 14px; color: var(--wt2); }
+.fxline b { color: #fff; font-weight: 600; font-size: 15px; }

@@ -1,9 +1,9 @@
 // MONEO — персональный финансовый помощник (часть 1)
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { categorize, EXPENSE_KEYS, INCOME_KEYS, TRANSFER_KEYS } from "./categorize.js?v=22";
-import { t, setLang, getLang, locale, catName, catEmoji, catKey, vocative, setCustomCats, isCustom, catTop, catParent } from "./i18n.js?v=22";
-import { logoDomain, logoUrl } from "./logos.js?v=22";
+import { categorize, EXPENSE_KEYS, INCOME_KEYS, TRANSFER_KEYS } from "./categorize.js?v=23";
+import { CATS, t, setLang, getLang, locale, catName, catEmoji, catKey, vocative, setCustomCats, isCustom, catTop, catParent } from "./i18n.js?v=23";
+import { logoDomain, logoUrl } from "./logos.js?v=23";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
@@ -103,7 +103,15 @@ const CI = {
 const svgI = (body, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 CI.scan = P.scan; CI.mic = P.mic; CI.edit = '<path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>';
 Object.assign(CI, { parents: CI.gifts, debt: CI.transfers, calen: P.calen, chat: P.chat, rcpt: P.rcpt });
-function cic(key, cls = "") { if (isCustom(key) && catKey(key) !== "other") return `<div class="cic ${cls}" style="font-size:${cls.includes("lg") ? 26 : 19}px">${esc(catEmoji(key))}</div>`; const k = CI[key] ? key : CI[catKey(key)] ? catKey(key) : "other"; return `<div class="cic ${cls}">${svgI(CI[k], cls.includes("lg") ? 28 : 20)}</div>`; }
+// Категорії — смайлик на пастельному фоні (як у банку); службові значки — лінійні іконки
+const EMO_BG = { groceries: "#eaf4dc", cafe: "#f9e7d6", transport: "#dcecf1", health: "#f8e0e0", beauty: "#f7e2ee", clothes: "#e7e2f6", home: "#ebe8de", utilities: "#e0e9f8",
+  subscriptions: "#e9e4f6", travel: "#dcf1f6", education: "#f0e8dc", gifts: "#f6e0ef", pets: "#f2ece2", fun: "#e3e3f8", delivery: "#efefef", shopping: "#f7e4ee", transfers: "#e4e7ee",
+  finance: "#e6e6e9", cash: "#e2e8f2", other: "#efeff1", salary: "#e8f0e2", scholarship: "#ece6f6", sidejob: "#f6efdc", cashback: "#f7f0d8", transfers_in: "#e2eef4", gift_in: "#f7e2ee",
+  parents: "#f6e6ee", refund: "#e2ecf6", other_in: "#e8f2e4", own: "#e8e8ee", savings: "#f8e6ec", debt: "#f3ece0" };
+function cic(key, cls = "") {
+  const ck = CATS[key] ? key : catKey(key);
+  if ((CATS[key] || ck !== "other") && !isCustom(key)) return `<div class="cic emo ${cls}" style="background:${EMO_BG[ck] || "#efeff1"}">${esc(catEmoji(ck))}</div>`;
+  if (isCustom(key) && catKey(key) !== "other") return `<div class="cic ${cls}" style="font-size:${cls.includes("lg") ? 26 : 19}px">${esc(catEmoji(key))}</div>`; const k = CI[key] ? key : CI[catKey(key)] ? catKey(key) : "other"; return `<div class="cic ${cls}">${svgI(CI[k], cls.includes("lg") ? 28 : 20)}</div>`; }
 function logo(text, cat, big = false) {
   const d = logoDomain(text);
   if (!d) return cic(catKey(cat), big ? "lg" : "");
@@ -501,16 +509,24 @@ function anView() {
   const top = Object.values(merch).sort((a, b) => b.s - a.s).slice(0, 6);
   const months = [-5, -4, -3, -2, -1, 0].map((k) => ({ k, d: startOfMonth(new Date(), k + (UI.anRange === "m1" ? UI.anOff : 0)), v: expUAH(monthTx(k + (UI.anRange === "m1" ? UI.anOff : 0))) }));
   const mx = Math.max(1, ...months.map((m) => m.v));
+  // Інсайти: смайлик + коротка жива фраза
   const ins = [];
-  for (const [c, v] of cats.slice(0, 4)) { const p = pr[c] || 0; if (p > 200 && Math.abs(v - p) / p >= 0.15) ins.push([c, t(v > p ? "cat_up" : "cat_down", { c: catName(c), p: Math.round(Math.abs(v - p) / p * 100) })]); }
-  if (top[0]) ins.push([top[0].cat, t("top_merch_i", { m: top[0].n, a: fmt0(top[0].s) })]);
+  for (const [c, v] of cats.slice(0, 4)) { const p = pr[c] || 0; if (p > 200 && Math.abs(v - p) / p >= 0.15) ins.push([v > p ? "📈" : "🎉", `${catEmoji(c)} ` + t(v > p ? "cat_up" : "cat_down", { c: catName(c), p: Math.round(Math.abs(v - p) / p * 100) })]); }
+  if (cats[0] && exp && cats[0][1] / exp >= 0.25) ins.push(["🍰", t("share_i", { c: `${catEmoji(cats[0][0])} ${catName(cats[0][0])}`, p: Math.round(cats[0][1] / exp * 100) })]);
+  if (top[0]) ins.push(["👑", t("top_merch_i", { m: top[0].n, a: fmt0(top[0].s) })]);
   const small = ex.filter((x) => Math.abs(uah(x.amount, x.currency)) < 100);
-  if (small.length >= 5) ins.push(["cashback", t("small_buys", { n: small.length, a: fmt0(-small.reduce((s, x) => s + uah(x.amount, x.currency), 0)) })]);
+  if (small.length >= 5) ins.push(["☕", t("small_buys", { n: small.length, a: fmt0(-small.reduce((s, x) => s + uah(x.amount, x.currency), 0)) })]);
   const maxBuy = ex.slice().sort((a, b) => uah(a.amount, a.currency) - uah(b.amount, b.currency))[0];
-  if (maxBuy) ins.push([maxBuy.category, t("max_buy", { m: maxBuy.description || catName(maxBuy.category), a: fmt(Math.abs(maxBuy.amount), maxBuy.currency) })]);
+  if (maxBuy) ins.push(["💸", t("max_buy", { m: maxBuy.description || catName(maxBuy.category), a: fmt(Math.abs(maxBuy.amount), maxBuy.currency) })]);
   const days = {}; ex.forEach((x) => { const d = localDay(x.occurred_at); days[d] = (days[d] || 0) - uah(x.amount, x.currency); });
   const maxDay = Object.entries(days).sort((a, b) => b[1] - a[1])[0];
-  if (maxDay) ins.push(["subscriptions", t("max_day", { d: fdate(maxDay[0] + "T12:00"), a: fmt0(maxDay[1]) })]);
+  if (maxDay) ins.push(["🛍️", t("max_day", { d: fdate(maxDay[0] + "T12:00"), a: fmt0(maxDay[1]) })]);
+  { // вихідні проти буднів (середнє за день)
+    const we = [0, 0], wd = [0, 0];
+    Object.entries(days).forEach(([d, v]) => { const g = [0, 6].includes(new Date(d + "T12:00").getDay()) ? we : wd; g[0] += v; g[1]++; });
+    if (we[1] >= 2 && wd[1] >= 3) { const p = Math.round(((we[0] / we[1]) / (wd[0] / wd[1]) - 1) * 100); if (p >= 20) ins.push(["🥳", t("weekend_i", { p })]); }
+    if (UI.anRange === "m1" && UI.anOff === 0) { const n = new Date().getDate() - Object.keys(days).length; if (n >= 3) ins.push(["🌿", t("no_spend_i", { n })]); }
+  }
   const delta = pexp ? Math.round((exp - pexp) / pexp * 100) : null;
   const deltaTxt = delta == null ? "" : ` · ${getLang() === "uk" ? (delta <= 0 ? "на " + Math.abs(delta) + " % менше" : "на " + delta + " % більше") : (delta <= 0 ? "на " + Math.abs(delta) + " % меньше" : "на " + delta + " % больше")}`;
   const mName = from.toLocaleDateString(locale(), { month: "long", year: "numeric" }).replace(/^./, (c) => c.toUpperCase());
@@ -530,7 +546,7 @@ function anView() {
   <section class="g card appear"><h2 style="margin-bottom:6px">${t("top_merch")}</h2>
     ${top.map((m) => `<div class="op" data-q="${esc(m.n)}">${logo(m.n, m.cat)}<div class="t"><b>${esc(m.n)}</b><span>${m.c} · ${exp ? Math.round(m.s / exp * 100) : 0} %</span></div><div class="s num">${fmt0(m.s)}</div><span class="chev">${ic("chev", 16)}</span></div>`).join("") || `<div class="empty">${t("empty_ops")}</div>`}</section>
   <section class="g card appear"><h2 style="margin-bottom:6px">${t("insights")}</h2>
-    ${ins.length ? ins.map(([c, s]) => `<div class="ins">${cic(c)}<span>${esc(s)}</span></div>`).join("") : `<div class="empty">${t("no_data")}</div>`}</section>`;
+    ${ins.length ? ins.map(([e, s]) => `<div class="ins"><span class="e">${e}</span><span>${esc(s)}</span></div>`).join("") : `<div class="empty">${t("no_data")}</div>`}</section>`;
 }
 
 // --- деньги ---
@@ -546,22 +562,26 @@ function moneyView() {
 const BANKLOGO = { mono: '<div class="logo" style="background:#111;color:#fff;font-size:11px;font-weight:700">mono</div>', privat: '<div class="logo" style="background:#e9f5e1;color:#4a9a2a;font-weight:800;font-size:13px">P24</div>' };
 function accountsTab() {
   const banks = bankAccs(), cash = cashAccs();
-  const sum = (l) => l.reduce((s, a) => s + uah(balance(a), a.currency), 0);
+  // Гривня окремо від валют: складати валюти за сьогоднішнім курсом — означає показати суму, якої немає
+  const sum = (l) => l.filter((a) => a.currency === "UAH").reduce((s, a) => s + balance(a), 0);
+  const fx = (l) => { const o = {}; l.filter((a) => a.currency !== "UAH").forEach((a) => (o[a.currency] = (o[a.currency] || 0) + balance(a))); return Object.entries(o).map(([c, v]) => fmt0(v, c)).join(" · "); };
   // у загальний баланс — вибрані рахунки (за замовчуванням усі картки банків; резерви й фонди — ні)
   const sel = S.settings.total_accs;
-  const total = Array.isArray(sel) ? sum(live().filter((a) => sel.includes(a.id))) : sum(banks);
+  const totList = Array.isArray(sel) ? live().filter((a) => sel.includes(a.id)) : banks;
+  const total = sum(totList), totFx = fx(totList);
   const hide = (v) => (UI.hideTotal ? "•••" : v);
   const mono = banks.filter((a) => a.bank === "mono"), priv = banks.filter((a) => a.bank === "privat"), oth = banks.filter((a) => a.bank === "other");
-  const sumRow = (lg, name, v, tab) => `<div class="op" ${tab}>${lg}<div class="t"><b>${name}</b></div><div class="s num">${hide(fmt0(v))}</div><span class="chev">${ic("chev", 16)}</span></div>`;
+  const sumRow = (lg, name, l, tab) => `<div class="op" ${tab}>${lg}<div class="t"><b>${name}</b>${fx(l) ? `<span class="num">${hide(fx(l))}</span>` : ""}</div><div class="s num">${hide(fmt0(sum(l)))}</div><span class="chev">${ic("chev", 16)}</span></div>`;
   const cards = (l, lg) => l.map((a) => `<div class="op" data-acc="${esc(a.id)}" role="button">${lg}<div class="t"><b>${esc(a.name)}</b><span>${esc(a.currency)}${syncedLabel(a) ? " · " + esc(syncedLabel(a)) : ""}</span></div><div class="s num">${hide(fmt(balance(a), a.currency))}</div></div>`).join("");
   const jars = live().filter((a) => a.bank === "jar");
   return `<section class="gc card appear"><div class="between"><span style="color:var(--wt)">${t("total")}</span><div class="row" style="gap:4px"><button class="iconbtn" data-act="total-pick" style="width:36px;height:36px;color:#fff" aria-label="choose">${ic("pencil", 18)}</button><button class="iconbtn" data-act="hide" style="width:36px;height:36px;color:#fff" aria-label="eye">${ic("eye", 20)}</button></div></div>
     ${Array.isArray(S.settings.total_accs) ? `<div style="font-size:12.5px;color:var(--wt2)">${esc(t("total_sel", { n: S.settings.total_accs.filter((id) => accById(id)).length }))}</div>` : ""}
-    <div class="num" style="font-size:36px;font-weight:600;letter-spacing:-.03em">${hide(fmt0(total))}</div></section>
+    <div class="num" style="font-size:36px;font-weight:600;letter-spacing:-.03em">${hide(fmt0(total))}</div>
+    ${totFx ? `<div class="fxline" data-act="fx-info" role="button"><span>${t("fx_sep")} ⓘ</span><b class="num">${hide(totFx)}</b></div>` : ""}</section>
     <section class="g card appear">
-      ${mono.length ? sumRow(BANKLOGO.mono, "Monobank", sum(mono), 'data-mtab="accounts"') : ""}
-      ${priv.length ? sumRow(BANKLOGO.privat, "PrivatBank", sum(priv), 'data-mtab="accounts"') : ""}
-      ${sumRow(cic("cash"), t("cash_total"), sum(cash), 'data-mtab="reserves"')}</section>
+      ${mono.length ? sumRow(BANKLOGO.mono, "Monobank", mono, 'data-mtab="accounts"') : ""}
+      ${priv.length ? sumRow(BANKLOGO.privat, "PrivatBank", priv, 'data-mtab="accounts"') : ""}
+      ${sumRow(cic("cash"), t("cash_total"), cash, 'data-mtab="reserves"')}</section>
     <section class="g card appear"><h2 style="margin-bottom:4px">${t("accounts")}</h2>${cards(mono, BANKLOGO.mono)}${cards(priv, BANKLOGO.privat)}${cards(oth, cic("card"))}</section>
     ${jars.length ? `<section class="g card appear"><h2 style="margin-bottom:4px">${t("jars")}</h2>${jars.map((j) => goalRow(j.name, balance(j), Number(j.goal || 0), j.currency, cic("savings"))).join("")}</section>` : ""}
     ${debtsCard()}`;
@@ -1048,7 +1068,7 @@ function calendarCard(subsList) {
   const today = new Date(); const isCur = today.getFullYear() === y && today.getMonth() === mo;
   let cells = wd.map((w) => `<span>${w}</span>`).join("") + "<i></i>".repeat(first);
   for (let d = 1; d <= dim; d++) cells += `<i class="${marks[d] ? "has" : ""} ${isCur && d === today.getDate() ? "today" : ""}">${d}</i>`;
-  return `<section class="gc card appear"><div class="monthnav" style="margin:0 0 8px"><button data-caloff="-1" aria-label="prev">${ic("back", 18)}</button>
+  return `<section class="g card appear cal"><div class="monthnav" style="margin:0 0 8px"><button data-caloff="-1" aria-label="prev">${ic("back", 18)}</button>
     <span>${esc(base.toLocaleDateString(locale(), { month: "long", year: "numeric" }).replace(/^./, (c) => c.toUpperCase()))}</span><button data-caloff="1" aria-label="next">${ic("chev", 18)}</button></div>
     <div class="calg">${cells}</div></section>`;
 }
@@ -1104,7 +1124,7 @@ function moreView() {
     ${S.rules.map((r) => `<div class="op">${cic(r.category)}<div class="t"><b>«${esc(r.pattern)}»</b><span>${esc(catName(r.category))}</span></div><button class="btn soft sm" data-act="del-rule" data-id="${esc(r.id)}">${t("delete")}</button></div>`).join("") || `<div class="empty">${t("nothing_yet")}</div>`}
   </section>
   <section class="g card appear">${row("logout", "out", t("logout"))}</section>
-  <p class="mut" style="text-align:center;margin-top:14px">MONEO · 1.10</p>`;
+  <p class="mut" style="text-align:center;margin-top:14px">MONEO · 1.11</p>`;
 }
 
 // ---------- листы ----------
@@ -1881,6 +1901,7 @@ document.addEventListener("click", async (e) => {
     case "new-fund": return newFundSheet();
     case "mono-scan": return monoScan(true);
     case "total-pick": return totalPickSheet();
+    case "fx-info": return openSheet(`<h2>💱 ${t("fx_sep")}</h2><p>${t("fx_hint")}</p>`);
     case "open-fund": return fundSheet(d.id);
     case "parents-fund": return openParentsFund();
     case "limits": return limitsSheet();
